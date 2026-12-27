@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { demoProperties, Property } from "@/lib/properties";
 
@@ -45,6 +46,7 @@ function googleAuthErrorMessage(error: unknown) {
 }
 
 export default function Home() {
+  const router = useRouter();
   const { user, configured, authError, signIn, signUp, signInWithGoogle, clearAuthError, logOut } = useAuth();
   const [properties, setProperties] = useState<Property[]>(demoProperties);
   const [usingDemo, setUsingDemo] = useState(true);
@@ -87,6 +89,13 @@ export default function Home() {
     clearAuthError();
   }, [authError, clearAuthError]);
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("list") === "1") {
+      setModal("listing");
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
   const visibleProperties = useMemo(() => {
     const term = search.trim().toLowerCase();
     const max = budget === "Under ₹15,000" ? 15000 : budget === "₹15,000 – ₹25,000" ? 25000 : Infinity;
@@ -116,7 +125,7 @@ export default function Home() {
       if (authMode === "signup") await signUp(email, password);
       else await signIn(email, password);
       setModal(null);
-      setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
+      router.push("/dashboard");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We couldn't sign you in.");
     } finally {
@@ -260,6 +269,7 @@ export default function Home() {
             <div className="signed-in">
               <span className="user-avatar">{(user.displayName || user.email || "R").charAt(0).toUpperCase()}</span>
               <span className="user-name">{user.displayName || user.email}</span>
+              <button className="text-button" onClick={() => router.push("/dashboard")}>Dashboard</button>
               <button className="text-button" onClick={() => void logOut()}>Log out</button>
             </div>
           ) : <button className="text-button login-button" onClick={() => { setAuthMode("login"); setModal("auth"); }}>Log in</button>}

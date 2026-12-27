@@ -4,11 +4,13 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
   GoogleAuthProvider,
   User,
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithRedirect,
+  setPersistence,
   signOut
 } from "firebase/auth";
 import { auth, firebaseConfigured } from "@/lib/firebase";
@@ -38,13 +40,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       setReady(true);
     });
-    getRedirectResult(auth).catch((error: unknown) => {
-      if (error && typeof error === "object" && "code" in error && typeof error.code === "string") {
-        setAuthError(error.code);
-      } else {
-        setAuthError(error instanceof Error ? error.message : "Google sign-in failed.");
-      }
-    });
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) window.location.replace("/dashboard");
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === "object" && "code" in error && typeof error.code === "string") {
+          setAuthError(error.code);
+        } else {
+          setAuthError(error instanceof Error ? error.message : "Google sign-in failed.");
+        }
+      });
     return unsubscribe;
   }, []);
 
@@ -66,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       setAuthError(null);
+      await setPersistence(auth, browserLocalPersistence);
       await signInWithRedirect(auth, provider);
     },
     clearAuthError: () => setAuthError(null),
