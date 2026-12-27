@@ -24,6 +24,26 @@ function formatPrice(price: number) {
   return `₹${price.toLocaleString("en-IN")}`;
 }
 
+function googleAuthErrorMessage(error: unknown) {
+  const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
+    ? error.code
+    : "";
+  switch (code) {
+    case "auth/unauthorized-domain":
+      return "Add this Vercel hostname to Firebase Authentication > Settings > Authorized domains.";
+    case "auth/operation-not-allowed":
+      return "Enable Google as a sign-in provider in Firebase Authentication.";
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google sign-in popup. Allow popups and try again.";
+    case "auth/popup-closed-by-user":
+      return "The Google sign-in popup was closed before finishing.";
+    case "auth/network-request-failed":
+      return "Google sign-in could not reach Firebase. Check your connection and try again.";
+    default:
+      return error instanceof Error ? error.message : "Google sign-in failed.";
+  }
+}
+
 export default function Home() {
   const { user, configured, signIn, signUp, signInWithGoogle, logOut } = useAuth();
   const [properties, setProperties] = useState<Property[]>(demoProperties);
@@ -91,6 +111,16 @@ export default function Home() {
       setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We couldn't sign you in.");
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    try {
+      await signInWithGoogle();
+      setModal(null);
+      setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
+    } catch (error) {
+      setNotice(googleAuthErrorMessage(error));
     }
   }
 
@@ -332,13 +362,13 @@ export default function Home() {
           {modal === "auth" && <div className="modal-content">
             <div className="modal-kicker">Welcome to Rooma</div><h2 id="modal-title">{authMode === "login" ? "Good to have you back." : "Let’s find your place."}</h2>
             <p className="modal-intro">{authMode === "login" ? "Sign in to save places and get in touch with hosts." : "Create an account to find your next home or share a place."}</p>
-            {!configured && <div className="config-message">Add NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, NEXT_PUBLIC_FIREBASE_PROJECT_ID, and NEXT_PUBLIC_FIREBASE_APP_ID to the project-root <code>.env</code>, then restart the dev server.</div>}
+            {!configured && <div className="config-message">Set NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, NEXT_PUBLIC_FIREBASE_PROJECT_ID, and NEXT_PUBLIC_FIREBASE_APP_ID in Vercel Project Settings → Environment Variables (or your local <code>.env</code>), then redeploy or restart.</div>}
             <form className="modal-form" onSubmit={submitAuth}>
               <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
               <label>Password<input name="password" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" required /></label>
               <button className="button button-dark modal-submit" disabled={!configured}>{authMode === "login" ? "Log in" : "Create account"} <span>↗</span></button>
             </form>
-            <button className="google-button" disabled={!configured} onClick={() => void signInWithGoogle().then(() => { setModal(null); setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back."); }).catch((error: unknown) => setNotice(error instanceof Error ? error.message : "Google login failed."))}><span className="google-g">G</span> {authMode === "signup" ? "Sign up with Google" : "Continue with Google"}</button>
+            <button className="google-button" disabled={!configured} onClick={() => void handleGoogleSignIn()}><span className="google-g">G</span> {authMode === "signup" ? "Sign up with Google" : "Continue with Google"}</button>
             <p className="switch-auth">{authMode === "login" ? "New around here?" : "Already have an account?"} <button onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "Create an account" : "Log in"}</button></p>
           </div>}
 
