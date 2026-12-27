@@ -1,0 +1,26 @@
+# Rooma
+
+A responsive rental marketplace for discovering flats and rooms, saving favorites, publishing a listing, and contacting a host.
+
+## Run locally
+
+1. Install Node.js 20.9 or newer and run `npm install`.
+2. Fill in `.env` with your own service credentials.
+3. Configure MongoDB and Firebase as described below, then run `npm run dev`.
+
+The home page includes sample listings when the database is not configured or has no listings. Publishing and sending email inquiries require their corresponding services.
+
+## Configure integrations
+
+- **MongoDB:** Create a database and set `MONGODB_URI`. The app creates and reads a `properties` collection in `MONGODB_DB` (defaults to `rooma`).
+- **Firebase Auth:** Create a Firebase web app, enable Email/Password and Google sign-in providers in Authentication, and copy its web configuration into the `NEXT_PUBLIC_FIREBASE_*` variables. Google sign-in creates a Firebase account automatically the first time someone uses it. Add your local and production app domains under Authentication > Settings > Authorized domains.
+- **Listing authorization:** Add a Firebase service account's project ID, client email, and private key to `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`. The API verifies Firebase ID tokens before accepting listings.
+- **Listing photos:** Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Signed-in users can upload JPEG, PNG, or WebP images up to 5 MB.
+- **Email inquiries:** Add a Resend API key, a verified sender in `EMAIL_FROM`, and the destination inbox in `CONTACT_EMAIL`. The contact endpoint sends each inquiry through Resend.
+
+Add `amenities` as comma-separated values. `.env` is gitignored; do not commit credentials. Rotate any credentials shared in chat before using them.
+
+## Checks
+
+- `npm run typecheck`
+- `npm run build`
