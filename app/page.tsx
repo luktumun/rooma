@@ -56,6 +56,7 @@ export default function Home() {
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [coverImage, setCoverImage] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -104,6 +105,7 @@ export default function Home() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") || "");
     const password = String(form.get("password") || "");
+    setAuthBusy(true);
     try {
       if (authMode === "signup") await signUp(email, password);
       else await signIn(email, password);
@@ -111,16 +113,21 @@ export default function Home() {
       setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We couldn't sign you in.");
+    } finally {
+      setAuthBusy(false);
     }
   }
 
   async function handleGoogleSignIn() {
+    setAuthBusy(true);
     try {
       await signInWithGoogle();
       setModal(null);
       setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
     } catch (error) {
       setNotice(googleAuthErrorMessage(error));
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -366,9 +373,9 @@ export default function Home() {
             <form className="modal-form" onSubmit={submitAuth}>
               <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
               <label>Password<input name="password" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" required /></label>
-              <button className="button button-dark modal-submit" disabled={!configured}>{authMode === "login" ? "Log in" : "Create account"} <span>↗</span></button>
+              <button className="button button-dark modal-submit" disabled={!configured || authBusy}>{authBusy ? "Signing in…" : authMode === "login" ? "Log in" : "Create account"} {!authBusy && <span>↗</span>}</button>
             </form>
-            <button className="google-button" disabled={!configured} onClick={() => void handleGoogleSignIn()}><span className="google-g">G</span> {authMode === "signup" ? "Sign up with Google" : "Continue with Google"}</button>
+            <button className="google-button" disabled={!configured || authBusy} onClick={() => void handleGoogleSignIn()}><span className="google-g">G</span> {authBusy ? "Connecting to Google…" : authMode === "signup" ? "Sign up with Google" : "Continue with Google"}</button>
             <p className="switch-auth">{authMode === "login" ? "New around here?" : "Already have an account?"} <button onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "Create an account" : "Log in"}</button></p>
           </div>}
 
