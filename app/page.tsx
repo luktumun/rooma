@@ -45,7 +45,7 @@ function googleAuthErrorMessage(error: unknown) {
 }
 
 export default function Home() {
-  const { user, configured, signIn, signUp, signInWithGoogle, logOut } = useAuth();
+  const { user, configured, authError, signIn, signUp, signInWithGoogle, clearAuthError, logOut } = useAuth();
   const [properties, setProperties] = useState<Property[]>(demoProperties);
   const [usingDemo, setUsingDemo] = useState(true);
   const [search, setSearch] = useState("");
@@ -80,6 +80,12 @@ export default function Home() {
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!authError) return;
+    setNotice(googleAuthErrorMessage(authError));
+    clearAuthError();
+  }, [authError, clearAuthError]);
 
   const visibleProperties = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -122,8 +128,6 @@ export default function Home() {
     setAuthBusy(true);
     try {
       await signInWithGoogle();
-      setModal(null);
-      setNotice(authMode === "signup" ? "Your Rooma account is ready." : "Welcome back.");
     } catch (error) {
       setNotice(googleAuthErrorMessage(error));
     } finally {

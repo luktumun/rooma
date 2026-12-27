@@ -5,20 +5,23 @@ import {
   GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   signOut
 } from "firebase/auth";
 import { auth, firebaseConfigured } from "@/lib/firebase";
 
 type AuthContextValue = {
   user: User | null;
+  authError: string | null;
   ready: boolean;
   configured: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  clearAuthError: () => void;
   logOut: () => Promise<void>;
 };
 
@@ -26,18 +29,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [ready, setReady] = useState(!firebaseConfigured);
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (nextUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setReady(true);
     });
+    getRedirectResult(auth).catch((error: unknown) => {
+      if (error && typeof error === "object" && "code" in error && typeof error.code === "string") {
+        setAuthError(error.code);
+      } else {
+        setAuthError(error instanceof Error ? error.message : "Google sign-in failed.");
+      }
+    });
+    return unsubscribe;
   }, []);
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
+    authError,
     ready,
     configured: firebaseConfigured,
     signIn: async (email, password) => {
@@ -52,12 +65,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!auth) throw new Error("Firebase login is not configured yet.");
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithPopup(auth, provider);
+      setAuthError(null);
+      await signInWithRedirect(auth, provider);
     },
+    clearAuthError: () => setAuthError(null),
     logOut: async () => {
       if (auth) await signOut(auth);
     }
-  }), [user, ready]);
+  }), [user, authError, ready]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
