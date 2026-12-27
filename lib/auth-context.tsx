@@ -15,6 +15,8 @@ import {
 } from "firebase/auth";
 import { auth, firebaseConfigured } from "@/lib/firebase";
 
+const googleRedirectPendingKey = "rooma-google-redirect-pending";
+
 type AuthContextValue = {
   user: User | null;
   authError: string | null;
@@ -43,8 +45,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) window.location.replace("/dashboard");
+        else if (window.sessionStorage.getItem(googleRedirectPendingKey) === "1") {
+          setAuthError("Google returned without signing in. Check that Google sign-in is enabled and this Vercel hostname is authorized in Firebase.");
+        }
+        window.sessionStorage.removeItem(googleRedirectPendingKey);
       })
       .catch((error: unknown) => {
+        window.sessionStorage.removeItem(googleRedirectPendingKey);
         if (error && typeof error === "object" && "code" in error && typeof error.code === "string") {
           setAuthError(error.code);
         } else {
@@ -72,8 +79,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       setAuthError(null);
-      await setPersistence(auth, browserLocalPersistence);
-      await signInWithRedirect(auth, provider);
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        window.sessionStorage.setItem(googleRedirectPendingKey, "1");
+        await signInWithRedirect(auth, provider);
+      } catch (error) {
+        window.sessionStorage.removeItem(googleRedirectPendingKey);
+        throw error;
+      }
     },
     clearAuthError: () => setAuthError(null),
     logOut: async () => {
