@@ -9,6 +9,7 @@ import {
   getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signInWithRedirect,
   setPersistence,
   signOut
@@ -83,10 +84,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(null);
       try {
         await setPersistence(auth, browserLocalPersistence);
-        window.sessionStorage.setItem(googleRedirectPendingKey, "1");
-        await signInWithRedirect(auth, provider);
+        await signInWithPopup(auth, provider);
       } catch (error) {
-        window.sessionStorage.removeItem(googleRedirectPendingKey);
+        const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
+          ? error.code
+          : "";
+        if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+          window.sessionStorage.setItem(googleRedirectPendingKey, "1");
+          await signInWithRedirect(auth, provider);
+          return;
+        }
         throw error;
       }
     },
