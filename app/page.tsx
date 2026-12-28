@@ -100,6 +100,12 @@ export default function Home() {
   }, [authError, clearAuthError]);
 
   useEffect(() => {
+    if (!user || modal !== "auth") return;
+    setModal(null);
+    router.replace("/dashboard");
+  }, [user, modal, router]);
+
+  useEffect(() => {
     if (new URLSearchParams(window.location.search).get("list") === "1") {
       setModal("listing");
       window.history.replaceState(null, "", window.location.pathname);
