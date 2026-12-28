@@ -84,7 +84,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(null);
       try {
         await setPersistence(auth, browserLocalPersistence);
-        await signInWithPopup(auth, provider);
+        const result = await signInWithPopup(auth, provider);
+        if (result.user) window.location.replace("/dashboard");
       } catch (error) {
         const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
           ? error.code
