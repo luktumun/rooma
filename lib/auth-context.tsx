@@ -54,6 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         window.sessionStorage.removeItem(googleRedirectPendingKey);
         if (error && typeof error === "object" && "code" in error && typeof error.code === "string") {
           setAuthError(error.code);
+        } else if (typeof error === "string") {
+          setAuthError(error);
         } else {
           setAuthError(error instanceof Error ? error.message : "Google sign-in failed.");
         }

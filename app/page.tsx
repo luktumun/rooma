@@ -28,6 +28,8 @@ function formatPrice(price: number) {
 function googleAuthErrorMessage(error: unknown) {
   const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
     ? error.code
+    : typeof error === "string"
+      ? error
     : "";
   switch (code) {
     case "auth/unauthorized-domain":
@@ -40,6 +42,14 @@ function googleAuthErrorMessage(error: unknown) {
       return "The Google sign-in popup was closed before finishing.";
     case "auth/network-request-failed":
       return "Google sign-in could not reach Firebase. Check your connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email. Sign in with your original method, then try Google sign-in again.";
+    case "auth/user-disabled":
+      return "This account has been disabled.";
+    case "auth/web-storage-unsupported":
+      return "Google sign-in requires browser storage. Enable cookies or switch to a supported browser.";
+    case "auth/invalid-credential":
+      return "Firebase rejected the Google sign-in credential. Verify the Firebase web configuration.";
     default:
       return error instanceof Error ? error.message : "Google sign-in failed.";
   }
