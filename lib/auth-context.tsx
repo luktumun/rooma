@@ -71,11 +71,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     configured: firebaseConfigured,
     signIn: async (email, password) => {
       if (!auth) throw new Error("Firebase login is not configured yet.");
-      await signInWithEmailAndPassword(auth, email, password);
+      await setPersistence(auth, browserLocalPersistence);
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      setUser(result.user);
     },
     signUp: async (email, password) => {
       if (!auth) throw new Error("Firebase signup is not configured yet.");
-      await createUserWithEmailAndPassword(auth, email, password);
+      await setPersistence(auth, browserLocalPersistence);
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      setUser(result.user);
     },
     signInWithGoogle: async () => {
       if (!auth) throw new Error("Firebase login is not configured yet.");
