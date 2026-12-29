@@ -102,7 +102,7 @@ export default function Home() {
   useEffect(() => {
     if (!user || modal !== "auth") return;
     setModal(null);
-    router.replace("/dashboard");
+    router.replace("/dashboard?welcome=1");
   }, [user, modal, router]);
 
   useEffect(() => {
@@ -140,8 +140,6 @@ export default function Home() {
     try {
       if (authMode === "signup") await signUp(email, password);
       else await signIn(email, password);
-      setModal(null);
-      router.push("/dashboard");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We couldn't sign you in.");
     } finally {

@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     getRedirectResult(auth)
       .then((result) => {
-        if (result?.user) window.location.replace("/dashboard");
+        if (result?.user) window.location.replace("/dashboard?welcome=1");
         else if (window.sessionStorage.getItem(googleRedirectPendingKey) === "1") {
           setAuthError("Google returned without signing in. Check that Google sign-in is enabled and this Vercel hostname is authorized in Firebase.");
         }

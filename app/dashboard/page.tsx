@@ -14,6 +14,15 @@ export default function Dashboard() {
   const [deletingId, setDeletingId] = useState("");
   const [editing, setEditing] = useState<Property | null>(null);
   const [message, setMessage] = useState("");
+  const [authTransition, setAuthTransition] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("welcome") !== "1") return;
+    setAuthTransition(true);
+    window.history.replaceState(null, "", window.location.pathname);
+    const timeout = window.setTimeout(() => setAuthTransition(false), 3000);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   useEffect(() => {
     if (!authError) return;
@@ -109,8 +118,15 @@ export default function Dashboard() {
     }
   }
 
-  if (!ready || loading) {
-    return <main className="dashboard-shell"><p className="dashboard-loading">Getting your Rooma dashboard ready…</p></main>;
+  if (!ready || loading || authTransition) {
+    return (
+      <main className="dashboard-shell">
+        <p className="dashboard-loading">
+          <span className="dashboard-loading-spinner" aria-hidden="true" />
+          {authTransition ? "Finishing sign in…" : "Getting your Rooma dashboard ready…"}
+        </p>
+      </main>
+    );
   }
 
   if (!user) {
