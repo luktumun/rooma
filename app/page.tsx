@@ -361,6 +361,7 @@ export default function Home() {
                 <div className="property-info">
                   <div className="property-place"><PinIcon /><span>{property.location}</span></div>
                   <h3>{property.title}</h3>
+                  {property.description && <p className="property-description">{property.description}</p>}
                   <div className="property-details"><span>{property.bedrooms} bed</span><i /> <span>{property.bathrooms} bath</span><i /> <span>{property.area} sq ft</span></div>
                   <div className="property-bottom"><span className="property-price">{formatPrice(property.price)}<small> / month</small></span><button onClick={() => openContact(property)} className="card-arrow" aria-label={`Contact about ${property.title}`}>↗</button></div>
                 </div>
