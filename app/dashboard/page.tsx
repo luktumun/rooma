@@ -179,7 +179,6 @@ export default function Dashboard() {
                 <div className="dashboard-property-copy">
                   <span className="dashboard-property-kind">{property.kind} · {property.location}</span>
                   <h3>{property.title}</h3>
-                  {property.description && <p className="dashboard-property-description">{property.description}</p>}
                   <p>{property.bedrooms} bed · {property.bathrooms} bath · {property.area} sq ft</p>
                   <strong>₹{property.price.toLocaleString("en-IN")} <small>/ month</small></strong>
                 </div>
